@@ -241,6 +241,13 @@ private clearMapsCheck() {
   this.mapsError = '';
 }
 
+// "+ Add Property" button: open an empty form.
+addProperty() {
+  this.cancelEdit();
+  this.showForm = true;
+  this.scrollToForm();
+}
+
 // CREATE and UPDATE share one Save button.
 onSubmit(){
 
