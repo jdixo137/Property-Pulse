@@ -29,13 +29,31 @@ export interface Property {
   baths: number;
   amenities: Amenities;
   landlord: string; // the landlord's _id from the Landlords collection
+  location?: MapLocation | null; // from the Google Maps Geocoding API
   isArchived: boolean;
+  mapsWarning?: string; // sent by the server when Google Maps was unavailable
+}
+
+// Where Google Maps placed the address
+export interface MapLocation {
+  formattedAddress: string;
+  placeId: string;
+  lat: number;
+  lng: number;
+}
+
+// Answer from GET /maps/verify
+export interface AddressCheck {
+  found: boolean;
+  suggestion?: string;
+  location?: MapLocation & { city: string; state: string; zip: string };
 }
 
 @Injectable({ providedIn: 'root' })
 export class PropertyService {
   private http = inject(HttpClient);
   private apiUrl = 'http://localhost:8000/properties';
+  private mapsUrl = 'http://localhost:8000/maps';
 
   // Holds an unfinished Add/Edit Property form while the user visits
   // Landlord Profiles to add a landlord. The service lives for the whole app,
@@ -56,5 +74,14 @@ export class PropertyService {
 
   updateProperty(id: string, changes: Partial<Property>): Observable<Property> {
     return this.http.put<Property>(`${this.apiUrl}/${id}`, changes);
+  }
+
+  // Google Maps API (through the Express server, which holds the API key)
+  verifyAddress(address: { address: string; city: string; state: string; zip: string }): Observable<AddressCheck> {
+    return this.http.get<AddressCheck>(`${this.mapsUrl}/verify`, { params: address });
+  }
+
+  getMapsEmbedKey(): Observable<{ key: string }> {
+    return this.http.get<{ key: string }>(`${this.mapsUrl}/embed-key`);
   }
 }

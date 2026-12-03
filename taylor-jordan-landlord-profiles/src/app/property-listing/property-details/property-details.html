@@ -27,6 +27,17 @@
         </div>
     </div>
 
+    <h3>Location</h3>
+    @if (property.location?.formattedAddress) {
+        <p class="muted">Verified by Google Maps: {{ property.location!.formattedAddress }}</p>
+    }
+    @if (mapUrl) {
+        <iframe class="map" [src]="mapUrl" title="Map of {{ property.address }}" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    } @else if (mapError) {
+        <p class="muted">{{ mapError }}</p>
+    }
+
     <h3>Amenities</h3>
     @if (amenities.length) {
         <ul class="amenities">

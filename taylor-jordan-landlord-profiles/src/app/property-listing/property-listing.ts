@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Amenities, Property, PropertyService } from './property.service';
+import { AddressCheck, Amenities, Property, PropertyService } from './property.service';
 import { Landlord, LandlordService } from '../landlord-profile/landlord.service';
 
 @Component({
@@ -86,6 +86,12 @@ editingId: string | null = null;
 
 showArchived = false;
 message = '';
+isError = false; // shows the message in red
+
+// Google Maps API: result of "Verify Address with Google Maps"
+addressCheck: AddressCheck | null = null;
+mapsError = '';
+verifying = false;
 
 // Property Search [R]: text typed in the search box
 searchText = '';
@@ -199,6 +205,42 @@ addFromSearch() {
   this.scrollToForm();
 }
 
+// Google Maps API: ask the server to geocode the address typed in the form.
+verifyAddress() {
+  const { address, city, state, zip } = this.propertyForm.getRawValue();
+  if (!address) {
+    this.address.markAsTouched();
+    return;
+  }
+  this.verifying = true;
+  this.addressCheck = null;
+  this.mapsError = '';
+  this.propertyService.verifyAddress({ address, city: city ?? '', state: state ?? '', zip: zip ?? '' }).subscribe({
+    next: result => {
+      this.addressCheck = result;
+      this.verifying = false;
+      this.cdr.markForCheck();
+    },
+    error: err => {
+      this.mapsError = 'Google Maps is unavailable right now: ' + (err?.error?.message ?? 'is the server running?');
+      this.verifying = false;
+      this.cdr.markForCheck();
+    }
+  });
+}
+
+// Fill city, state and zip with the values Google Maps returned.
+useGoogleAddress() {
+  const loc = this.addressCheck?.location;
+  if (!loc) return;
+  this.propertyForm.patchValue({ city: loc.city, state: loc.state, zip: loc.zip });
+}
+
+private clearMapsCheck() {
+  this.addressCheck = null;
+  this.mapsError = '';
+}
+
 // CREATE and UPDATE share one Save button.
 onSubmit(){
 
@@ -219,25 +261,27 @@ onSubmit(){
 
   if (this.editingId === null) {
     this.propertyService.createProperty(property).subscribe({
-      next: () => {
-        this.message = formValue.address + ' was added.';
-        this.loadProperties();
-      },
+      next: saved => this.saved(formValue.address + ' was added.', saved),
       error: err => this.showError(err)
     });
   } else {
     this.propertyService.updateProperty(this.editingId, property).subscribe({
-      next: () => {
-        this.message = formValue.address + ' was updated.';
-        this.loadProperties();
-      },
+      next: saved => this.saved(formValue.address + ' was updated.', saved),
       error: err => this.showError(err)
     });
   }
+}
 
+// The form only closes once the server has saved the property, so a Google Maps
+// or duplicate error leaves the user's input in place to fix.
+private saved(text: string, saved: Property) {
+  this.isError = false;
+  this.message = text + (saved.mapsWarning ? ' ' + saved.mapsWarning : '');
   this.editingId = null;
   this.showForm = false;
   this.propertyForm.reset();
+  this.clearMapsCheck();
+  this.loadProperties();
 }
 
 // Edit button on the Property Details page opens /properties?edit=<id>
@@ -267,11 +311,15 @@ editProperty(property: Property) {
     landlord: property.landlord,
   });
   this.message = '';
+  this.isError = false;
+  this.clearMapsCheck();
   this.showForm = true;
   this.scrollToForm();
 }
 
 cancelEdit() {
+  this.clearMapsCheck();
+  this.isError = false;
   this.editingId = null;
   this.showForm = false;
   this.propertyForm.reset();
@@ -287,6 +335,7 @@ archiveProperty(property: Property) {
     if (this.editingId === property._id) {
       this.cancelEdit();
     }
+    this.isError = false;
     this.message = property.address + ' was archived.';
     this.loadProperties();
   });
@@ -294,12 +343,14 @@ archiveProperty(property: Property) {
 
 restoreProperty(property: Property) {
   this.propertyService.updateProperty(property._id!, { isArchived: false }).subscribe(() => {
+    this.isError = false;
     this.message = property.address + ' was restored.';
     this.loadProperties();
   });
 }
 
 private showError(err: any) {
+  this.isError = true;
   this.message = 'Save failed: ' + (err?.error?.message ?? 'is the server running?');
   this.cdr.markForCheck();
 }

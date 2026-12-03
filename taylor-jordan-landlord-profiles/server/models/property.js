@@ -26,6 +26,13 @@ const propertySchema = new mongoose.Schema({
   },
   // Links each property to a landlord from Taylor's Landlords collection
   landlord: { type: mongoose.Schema.Types.ObjectId, ref: 'Landlord', required: true },
+  // Filled in from the Google Maps Geocoding API when the property is saved
+  location: {
+    formattedAddress: String,
+    placeId: String,
+    lat: Number,
+    lng: Number
+  },
   isArchived: { type: Boolean, default: false }
 });
 

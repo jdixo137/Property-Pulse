@@ -39,3 +39,9 @@ td { vertical-align: top; }
 a.btn { text-decoration: none; display: inline-block; }
 
 .success { margin: 0 0 16px; }
+
+/* Google Maps address check */
+.maps-check { margin: 4px 0 16px; }
+.maps-check p { margin: 8px 0; }
+.maps-ok { color: #2f7a5a; }
+.btn-small { padding: 4px 10px; font-size: 0.85rem; }

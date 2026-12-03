@@ -34,6 +34,8 @@ cp .env.example .env
 
 Open `server/.env` and replace the example line with the group's Atlas connection string. Ask a team member for it. The `.env` file holds the database password, so it is listed in `.gitignore` and must never be pushed to GitHub.
 
+Add the Google Maps API key on a second line as `GOOGLE_MAPS_API_KEY=...` (Geocoding API and Maps Embed API enabled). Property Listings uses it to verify addresses, block duplicate listings and show a map on the details page. Restart the server after changing `.env`.
+
 Without a `.env` file, the server uses local MongoDB at `mongodb://127.0.0.1:27017/PropertyPulse` instead.
 
 ### 3. Start the server
@@ -66,6 +68,8 @@ Open http://localhost:4200 and use the menu to switch between Property Listings,
 | PUT | `/landlords/:id` | Edit, archive or restore a landlord |
 | GET, POST | `/reviews` | List reviews (filter with `?property=<id>`) or add one |
 | PUT, DELETE | `/reviews/:id` | Edit or delete a review |
+| GET | `/maps/verify` | Check an address with the Google Maps Geocoding API |
+| GET | `/maps/embed-key` | Google Maps key for the map on Property Details |
 
 ## Run Unit Tests
 

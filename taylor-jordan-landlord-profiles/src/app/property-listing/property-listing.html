@@ -64,7 +64,7 @@
 </section>
 
 @if (message) {
-    <p class="success">{{ message }}</p>
+    <p [class.success]="!isError" [class.error]="isError">{{ message }}</p>
 }
 
 @if (showForm) {
@@ -141,6 +141,22 @@
                 }
                 </div>
             }
+    </div>
+
+    <!-- Google Maps API: check the address before saving -->
+    <div class="maps-check">
+        <button type="button" class="btn btn-secondary" (click)="verifyAddress()" [disabled]="verifying">
+            {{ verifying ? 'Checking...' : 'Verify Address with Google Maps' }}
+        </button>
+        @if (addressCheck?.found) {
+            <p class="maps-ok">Google Maps found: <strong>{{ addressCheck!.location!.formattedAddress }}</strong></p>
+            <button type="button" class="btn btn-secondary btn-small" (click)="useGoogleAddress()">Use Google's city, state and zip</button>
+        } @else if (addressCheck) {
+            <p class="error">Google Maps could not find this address.
+                @if (addressCheck.suggestion) { Closest match: {{ addressCheck.suggestion }} }
+            </p>
+        }
+        @if (mapsError) { <p class="error">{{ mapsError }}</p> }
     </div>
 
      <div class="form-field">
