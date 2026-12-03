@@ -1,22 +1,26 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { NgClass } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Landlord, LandlordService } from './landlord.service';
 
 @Component({
-  imports: [ReactiveFormsModule, NgClass],
+  imports: [ReactiveFormsModule, NgClass, RouterLink],
   selector: 'app-landlord-profile',
   styleUrl: './landlord-profile.css',
   templateUrl: './landlord-profile.html',
 })
 export class LandlordProfile implements OnInit {
   private landlordService = inject(LandlordService);
+  private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
 
   landlords: Landlord[] = [];
   editingId: string | null = null;
+  selectedId: string | null = null;
   showArchived = false;
   message = '';
+  isError = false;
 
   landlordForm = new FormGroup({
     landlordName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
@@ -31,41 +35,50 @@ export class LandlordProfile implements OnInit {
   get propertiesOwned() { return this.landlordForm.controls.propertiesOwned; }
 
   ngOnInit() {
+    // "View Landlord" on a property's details page opens that landlord's profile
+    this.selectedId = this.route.snapshot.queryParamMap.get('landlord');
     this.loadLandlords();
   }
 
-  // READ: get all landlords from MongoDB
+  private showMessage(text: string, isError = false) {
+    this.message = text;
+    this.isError = isError;
+    this.cdr.markForCheck();
+  }
+
+  // READ: get all landlords, with reputation scores and properties, from MongoDB
   loadLandlords() {
     this.landlordService.getLandlords().subscribe({
       next: data => {
         this.landlords = data;
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.message = 'Could not load landlords. Is the server running?';
-        this.cdr.markForCheck();
-      }
+      error: () => this.showMessage('Could not load landlords. Is the server running?', true)
     });
   }
 
   // CREATE and UPDATE
   onSubmit() {
-    const formValue = this.landlordForm.getRawValue();
-
-    if (this.editingId === null) {
-      this.landlordService.createLandlord(formValue).subscribe(() => {
-        this.message = formValue.landlordName + ' was added.';
-        this.loadLandlords();
-      });
-    } else {
-      this.landlordService.updateLandlord(this.editingId, formValue).subscribe(() => {
-        this.message = formValue.landlordName + ' was updated.';
-        this.loadLandlords();
-      });
+    if (this.landlordForm.invalid) {
+      this.landlordForm.markAllAsTouched();
+      return;
     }
 
-    this.editingId = null;
-    this.landlordForm.reset();
+    const formValue = this.landlordForm.getRawValue();
+    const request = this.editingId === null
+      ? this.landlordService.createLandlord(formValue)
+      : this.landlordService.updateLandlord(this.editingId, formValue);
+    const action = this.editingId === null ? 'added' : 'updated';
+
+    request.subscribe({
+      next: () => {
+        this.editingId = null;
+        this.landlordForm.reset();
+        this.showMessage(`${formValue.landlordName} was ${action}.`);
+        this.loadLandlords();
+      },
+      error: () => this.showMessage('The landlord could not be saved. Check the server and try again.', true)
+    });
   }
 
   editLandlord(landlord: Landlord) {
@@ -77,6 +90,7 @@ export class LandlordProfile implements OnInit {
       propertiesOwned: landlord.propertiesOwned
     });
     this.message = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   cancelEdit() {
@@ -85,18 +99,38 @@ export class LandlordProfile implements OnInit {
     this.message = '';
   }
 
+  // READ: open one landlord's profile with reputation and associated properties
+  viewLandlord(landlord: Landlord) {
+    this.selectedId = landlord._id ?? null;
+    setTimeout(() => document.getElementById('landlord-details')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }
+
+  closeProfile() {
+    this.selectedId = null;
+  }
+
+  get selectedLandlord(): Landlord | null {
+    return this.landlords.find(l => l._id === this.selectedId) ?? null;
+  }
+
   // DELETE (soft delete): archive and restore
   archiveLandlord(landlord: Landlord) {
-    this.landlordService.updateLandlord(landlord._id!, { isArchived: true }).subscribe(() => {
-      this.message = landlord.landlordName + ' was archived.';
-      this.loadLandlords();
+    this.landlordService.updateLandlord(landlord._id!, { isArchived: true }).subscribe({
+      next: () => {
+        this.showMessage(`${landlord.landlordName} was archived.`);
+        this.loadLandlords();
+      },
+      error: () => this.showMessage('The landlord could not be archived. Try again.', true)
     });
   }
 
   restoreLandlord(landlord: Landlord) {
-    this.landlordService.updateLandlord(landlord._id!, { isArchived: false }).subscribe(() => {
-      this.message = landlord.landlordName + ' was restored.';
-      this.loadLandlords();
+    this.landlordService.updateLandlord(landlord._id!, { isArchived: false }).subscribe({
+      next: () => {
+        this.showMessage(`${landlord.landlordName} was restored.`);
+        this.loadLandlords();
+      },
+      error: () => this.showMessage('The landlord could not be restored. Try again.', true)
     });
   }
 

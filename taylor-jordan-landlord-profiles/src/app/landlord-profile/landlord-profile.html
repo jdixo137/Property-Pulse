@@ -1,83 +1,162 @@
-
 <section class="card">
   <h2>{{ editingId === null ? 'Create Landlord Profile' : 'Edit Landlord Profile' }}</h2>
-    <form [formGroup] = "landlordForm" (ngSubmit)="onSubmit()">
 
-        <div class="form-field">
-            <label for="llandlordName">Landlord Name</label>
-                <input type="text" id="landlordName" formControlName="landlordName">
-                @if (landlordName.invalid && landlordName.touched) {<p class="error"> landlord name is required. Please type at least 2 Characters. </p>}
-            <label for="email">Email</label>
-                <input type="text" id="email" formControlName="email">
-                @if (email.invalid && email.touched) {<p class="error">Please enter a valid email address.</p>}
-            <label for="phone">Phone</label>
-                <input type="tel" id="phone" formControlName="phone" placeholder="000-000-0000">
-                @if (phone.invalid && phone.touched) { <p class="error">Use the format 000-000-0000.</p> }
-                <label for ="propertiesOwned">Properties</label>
-                <input id="propertiesOwned" type="number" min="0" formControlName="propertiesOwned">
-                @if (propertiesOwned.invalid && propertiesOwned.touched) { <p class="error"> How Many Properties do you manage?</p>}
-        </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary"[disabled]="landlordForm.invalid">{{ editingId === null ? 'Create Landlord' : 'Save Changes' }}</button>
-            @if (editingId !== null) {
-        <button type="button" class="btn btn-secondary"(click)="cancelEdit()">Cancel</button>
-                                            }
-    </div>
-    </form>
-    @if (message) {<p class="success">{{ message }}</p>}
- <section>
-<div class="list-header">
-  <h2>Landlord Profiles</h2>
-  <button type="button" class="btn btn-secondary" (click)="toggleArchived()">
-    {{ showArchived ? 'Hide Archived' : 'Show Archived' }}
-  </button>
-</div>
+  <form [formGroup]="landlordForm" (ngSubmit)="onSubmit()">
 
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Landlord</th>
-                    <th>Contact</th>
-                    <th>Properties</th>
-                    <th>Reputation Score</th>
-                    <th>Total Reviews</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (landlord of visibleLandlords; track landlord._id) 
-                {
-                    <tr [ngClass]="{ 'archived-row': landlord.isArchived, 'editing-row': landlord._id === editingId }">
-                        <td>{{landlord._id}}</td>
-                        <td>{{landlord.landlordName}}</td>
-                        <td>{{ landlord.email }}<br>{{ landlord.phone }}</td>
-                        <td>{{ landlord.propertiesOwned }}</td>
-                        <td>
-                            <span class="rating" [ngClass]="getRatingClass(landlord)">{{ landlord.totalReviews > 0 ? landlord.averageRating + ' / 5' : 'No reviews yet' }}</span>
-                        </td>
-                        <td>{{ landlord.totalReviews }}</td>
-                        <td>
-                            <span class="status-badge" [ngClass]="landlord.isArchived ? 'status-archived' : 'status-active'">{{ landlord.isArchived ? 'Archived' : 'Active' }}</span>
-                        </td>
-                        <td class="actions">
-                             @if (!landlord.isArchived) {
-                                    <button type="button" class="btn btn-small"(click)="editLandlord(landlord)">Edit</button>
-                                    <button type="button" class="btn btn-small btn-danger"(click)="archiveLandlord(landlord)">Archive</button>
-                                    } @else {
-                                    <button type="button" class="btn btn-small"(click)="restoreLandlord(landlord)">Restore</button>
-                                    }
-                        </td>
-                    </tr>
-                } @empty {
-                    <tr>
-                        <td colspan="8" class="empty">No landlord profiles to show.</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="form-field">
+      <label for="landlordName">Landlord Name</label>
+      <input type="text" id="landlordName" formControlName="landlordName">
+      @if (landlordName.invalid && landlordName.touched) {
+        <p class="error">Landlord name is required. Please type at least 2 characters.</p>
+      }
     </div>
- </section>
+
+    <div class="form-field">
+      <label for="email">Email</label>
+      <input type="email" id="email" formControlName="email">
+      @if (email.invalid && email.touched) {
+        <p class="error">Please enter a valid email address.</p>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone" formControlName="phone" placeholder="000-000-0000">
+      @if (phone.invalid && phone.touched) {
+        <p class="error">Use the format 000-000-0000.</p>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="propertiesOwned">Properties Owned</label>
+      <input type="number" id="propertiesOwned" min="0" formControlName="propertiesOwned">
+      @if (propertiesOwned.invalid && propertiesOwned.touched) {
+        <p class="error">How many properties do you manage? Enter 0 or more.</p>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="landlordForm.invalid">
+        {{ editingId === null ? 'Create Landlord' : 'Save Changes' }}
+      </button>
+      @if (editingId !== null) {
+        <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+      }
+    </div>
+  </form>
+
+  @if (message) {
+    <p [class]="isError ? 'error' : 'success'">{{ message }}</p>
+  }
 </section>
+
+<section class="card">
+  <div class="list-header">
+    <h2>Landlord Profiles</h2>
+    <button type="button" class="btn btn-secondary" (click)="toggleArchived()">
+      {{ showArchived ? 'Hide Archived' : 'Show Archived' }}
+    </button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Landlord</th>
+          <th>Contact</th>
+          <th>Properties</th>
+          <th>Reputation Score</th>
+          <th>Total Reviews</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (landlord of visibleLandlords; track landlord._id) {
+          <tr [ngClass]="{ 'archived-row': landlord.isArchived, 'editing-row': landlord._id === editingId, 'selected-row': landlord._id === selectedId }">
+            <td>{{ landlord._id?.slice(-6) }}</td>
+            <td>{{ landlord.landlordName }}</td>
+            <td>{{ landlord.email }}<br>{{ landlord.phone }}</td>
+            <td>{{ landlord.propertiesOwned }}</td>
+            <td>
+              <span class="rating" [ngClass]="getRatingClass(landlord)">{{ landlord.totalReviews > 0 ? landlord.averageRating + ' / 5' : 'No reviews yet' }}</span>
+            </td>
+            <td>{{ landlord.totalReviews }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="landlord.isArchived ? 'status-archived' : 'status-active'">{{ landlord.isArchived ? 'Archived' : 'Active' }}</span>
+            </td>
+            <td class="actions">
+              <button type="button" class="btn btn-small" (click)="viewLandlord(landlord)">View</button>
+              @if (!landlord.isArchived) {
+                <button type="button" class="btn btn-small" (click)="editLandlord(landlord)">Edit</button>
+                <button type="button" class="btn btn-small btn-danger" (click)="archiveLandlord(landlord)">Archive</button>
+              } @else {
+                <button type="button" class="btn btn-small" (click)="restoreLandlord(landlord)">Restore</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="empty">No landlord profiles to show.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (selectedLandlord; as l) {
+  <section class="card" id="landlord-details">
+    <div class="list-header">
+      <h2>{{ l.landlordName }}</h2>
+      <span class="status-badge" [ngClass]="l.isArchived ? 'status-archived' : 'status-active'">{{ l.isArchived ? 'Archived' : 'Active' }}</span>
+    </div>
+
+    <div class="details-grid">
+      <div><span class="label">Email</span><span class="value">{{ l.email }}</span></div>
+      <div><span class="label">Phone</span><span class="value">{{ l.phone }}</span></div>
+      <div><span class="label">Properties Owned</span><span class="value">{{ l.propertiesOwned }}</span></div>
+      <div>
+        <span class="label">Reputation Score</span>
+        <span class="value rating" [ngClass]="getRatingClass(l)">{{ l.totalReviews > 0 ? l.averageRating + ' / 5' : 'No reviews yet' }}</span>
+      </div>
+      <div><span class="label">Total Reviews</span><span class="value">{{ l.totalReviews }}</span></div>
+    </div>
+
+    <h3>Properties on Property Pulse</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Address</th>
+            <th>Rent</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of l.properties ?? []; track p._id) {
+            <tr [class.archived-row]="p.isArchived">
+              <td><a [routerLink]="['/properties', p._id]" class="address-link">{{ p.address }}</a><br>{{ p.city }}, {{ p.state }} {{ p.zip }}</td>
+              <td>${{ p.rentPrice }}/mo</td>
+              <td><span class="status-badge" [ngClass]="p.isArchived ? 'status-archived' : 'status-active'">{{ p.isArchived ? 'Archived' : 'Active' }}</span></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3" class="empty">No properties are linked to this landlord yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="details-note">The reputation score is the average overall rating from all reviews of this landlord's properties.</p>
+
+    <div class="form-actions">
+      @if (!l.isArchived) {
+        <button type="button" class="btn btn-primary" (click)="editLandlord(l)">Edit</button>
+      }
+      <button type="button" class="btn btn-secondary" (click)="closeProfile()">Close</button>
+    </div>
+  </section>
+}

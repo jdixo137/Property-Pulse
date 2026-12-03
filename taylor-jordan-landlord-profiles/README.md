@@ -1,59 +1,74 @@
-# LandlordProfiles
+# Property Pulse (IT 6203 – Group 8)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.2.
+Property Pulse helps renters make informed housing decisions. Users can browse rental properties, view landlord profiles and reputation scores, and read or write reviews based on real rental experiences.
 
-## Development server
+| Component | Team member | Page |
+| --- | --- | --- |
+| Property Listings | Jasmine Dixon | `/properties` |
+| Landlord Profile Management | Taylor Jordan | `/landlords` |
+| Review Management | Giovanni Dillon | `/reviews` |
 
-To start a local development server, run:
+**Stack:** Angular front end, Node.js/Express back end (`server` folder), MongoDB Atlas database.
+
+## Run the Application
+
+You need Node.js and the Angular CLI installed.
+
+### 1. Install packages
+
+From this folder:
+
+```bash
+npm install
+cd server
+npm install
+```
+
+### 2. Connect to MongoDB Atlas
+
+In the `server` folder, copy `.env.example` to a new file named `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Open `server/.env` and replace the example line with the group's Atlas connection string. Ask a team member for it. The `.env` file holds the database password, so it is listed in `.gitignore` and must never be pushed to GitHub.
+
+Without a `.env` file, the server uses local MongoDB at `mongodb://127.0.0.1:27017/PropertyPulse` instead.
+
+### 3. Start the server
+
+From the `server` folder:
+
+```bash
+npx nodemon server.js
+```
+
+The terminal should show `Server running on http://localhost:8000` and `Connected to MongoDB Atlas`.
+
+### 4. Start the Angular app
+
+In a second terminal, from this folder (not `server`):
 
 ```bash
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open http://localhost:4200 and use the menu to switch between Property Listings, Landlord Profiles and Reviews.
 
-## Code scaffolding
+## API Endpoints
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET, POST | `/properties` | List or add properties |
+| GET, PUT | `/properties/:id` | View, edit, archive or restore a property |
+| GET, POST | `/landlords` | List landlords (with reputation score and properties) or add one |
+| PUT | `/landlords/:id` | Edit, archive or restore a landlord |
+| GET, POST | `/reviews` | List reviews (filter with `?property=<id>`) or add one |
+| PUT, DELETE | `/reviews/:id` | Edit or delete a review |
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Run Unit Tests
 
 ```bash
 ng test
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

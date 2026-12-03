@@ -40,7 +40,7 @@
         @if (!property.isArchived) {
             <button type="button" class="btn btn-primary" (click)="editProperty()">Edit</button>
             <a [routerLink]="['/reviews']" [queryParams]="{ property: property._id }" class="btn btn-primary">Write a Review</a>
-            <a routerLink="/landlords" class="btn btn-secondary">View Landlord</a>
+            <a routerLink="/landlords" [queryParams]="{ landlord: property.landlord }" class="btn btn-secondary">View Landlord</a>
             <button type="button" class="btn btn-danger" (click)="archiveProperty()">Archive</button>
         } @else {
             <button type="button" class="btn btn-secondary" (click)="restoreProperty()">Restore</button>

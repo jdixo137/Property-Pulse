@@ -40,6 +40,9 @@ testem.log
 /typings
 __screenshots__/
 
+# Database credentials (MongoDB Atlas connection string)
+.env
+
 # System files
 .DS_Store
 Thumbs.db
