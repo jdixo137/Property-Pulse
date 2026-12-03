@@ -50,3 +50,12 @@ a.btn { text-decoration: none; display: inline-block; }
 .hint { margin: -8px 0 16px; color: var(--color-muted); font-size: 0.9rem; }
 .duplicate-hint { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #fff4e0; color: #8a5a00; font-size: 0.9rem; }
 .duplicate-hint a { display: block; color: var(--color-plum); font-weight: 700; }
+
+/* Google Places address dropdown */
+.form-field:has(.suggestions) { position: relative; }
+.suggestions { position: absolute; z-index: 10; top: 100%; left: 0; right: 0; max-width: 520px; margin: 4px 0 0; padding: 4px 0; list-style: none; background: #ffffff; border: 2px solid var(--color-cream-dark); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+.suggestions li { padding: 8px 12px; cursor: pointer; }
+.suggestions li span { margin-left: 6px; color: var(--color-muted); font-size: 0.9rem; }
+.suggestions li:hover, .suggestions li.active { background: #fbe9ec; }
+.suggestions li.powered { cursor: default; text-align: right; font-size: 0.75rem; color: var(--color-muted); padding: 2px 12px; }
+.suggestions li.powered:hover { background: none; }

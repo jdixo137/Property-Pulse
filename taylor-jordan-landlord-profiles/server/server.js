@@ -16,9 +16,18 @@ try { process.loadEnvFile(); } catch { /* no .env file */ }
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/PropertyPulse';
 const dbName = MONGODB_URI.startsWith('mongodb+srv') ? 'MongoDB Atlas' : 'local MongoDB';
 
-mongoose.connect(MONGODB_URI)
-  .then(() => console.log(`Connected to ${dbName}`))
-  .catch(err => console.error(`${dbName} connection error:`, err.message));
+function connect() {
+  return mongoose.connect(MONGODB_URI).then(() => console.log(`Connected to ${dbName}`));
+}
+
+// Some networks (for example a phone hotspot) can't answer the SRV lookup that
+// mongodb+srv:// needs. If that happens, retry once using Google and Cloudflare DNS.
+connect().catch(err => {
+  if (!String(err.message).includes('querySrv')) throw err;
+  console.log('DNS lookup for Atlas failed on this network, retrying with public DNS...');
+  require('dns').setServers(['8.8.8.8', '1.1.1.1']);
+  return connect();
+}).catch(err => console.error(`${dbName} connection error:`, err.message));
 
 app.use('/landlords', landlordRoutes);
 app.use('/properties', propertyRoutes);

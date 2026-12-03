@@ -79,8 +79,28 @@
         <input 
         id="address"
         type="text"
-        placeholder="123 Main St, Apt 4B"
-        formControlName="address" required>
+        placeholder="Start typing an address, then pick it from the list"
+        formControlName="address" required
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="suggestions.length > 0"
+        (input)="onAddressInput()"
+        (keydown)="onAddressKeydown($event)"
+        (blur)="closeSuggestions()">
+
+        <!-- Google Places address suggestions -->
+        @if (suggestions.length) {
+            <ul class="suggestions" role="listbox">
+                @for (s of suggestions; track s.placeId; let i = $index) {
+                    <li role="option" [class.active]="i === activeSuggestion" [attr.aria-selected]="i === activeSuggestion"
+                        (mousedown)="pickSuggestion(s)">
+                        <strong>{{ s.mainText }}</strong> <span>{{ s.secondaryText }}</span>
+                    </li>
+                }
+                <li class="powered">powered by Google</li>
+            </ul>
+        }
 
         <!-- Live duplicate warning while typing (the server also blocks duplicates on Save) -->
         @if (possibleDuplicates.length) {

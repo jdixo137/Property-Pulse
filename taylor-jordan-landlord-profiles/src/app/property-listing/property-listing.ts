@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AddressCheck, Amenities, Property, PropertyService } from './property.service';
+import { AddressCheck, AddressSuggestion, Amenities, Property, PropertyService } from './property.service';
 import { Landlord, LandlordService } from '../landlord-profile/landlord.service';
 
 @Component({
@@ -92,6 +92,12 @@ isError = false; // shows the message in red
 addressCheck: AddressCheck | null = null;
 mapsError = '';
 verifying = false;
+
+// Google Places address autocomplete (dropdown under Property Address)
+suggestions: AddressSuggestion[] = [];
+activeSuggestion = -1;
+private placesSession = crypto.randomUUID(); // groups typing + pick into one Google billing session
+private autocompleteTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Property Search [R]: text typed in the search box
 searchText = '';
@@ -243,6 +249,81 @@ verifyAddress() {
   });
 }
 
+// Places Autocomplete: wait until the user pauses typing (300 ms), then ask for suggestions.
+onAddressInput() {
+  clearTimeout(this.autocompleteTimer);
+  this.addressCheck = null;
+  const text = (this.address.value ?? '').trim();
+  if (text.length < 3) {
+    this.suggestions = [];
+    return;
+  }
+  this.autocompleteTimer = setTimeout(() => {
+    this.propertyService.autocompleteAddress(text, this.placesSession).subscribe({
+      next: list => {
+        this.suggestions = list;
+        this.activeSuggestion = -1;
+        this.mapsError = '';
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        this.suggestions = [];
+        this.mapsError = 'Address suggestions are unavailable right now: ' + (err?.error?.message ?? 'is the server running?');
+        this.cdr.markForCheck();
+      }
+    });
+  }, 300);
+}
+
+// Arrow keys move through the dropdown, Enter picks, Escape closes it.
+onAddressKeydown(event: KeyboardEvent) {
+  if (!this.suggestions.length) return;
+  if (event.key === 'ArrowDown') {
+    this.activeSuggestion = (this.activeSuggestion + 1) % this.suggestions.length;
+    event.preventDefault();
+  } else if (event.key === 'ArrowUp') {
+    this.activeSuggestion = (this.activeSuggestion - 1 + this.suggestions.length) % this.suggestions.length;
+    event.preventDefault();
+  } else if (event.key === 'Enter' && this.activeSuggestion >= 0) {
+    this.pickSuggestion(this.suggestions[this.activeSuggestion]);
+    event.preventDefault();
+  } else if (event.key === 'Escape') {
+    this.suggestions = [];
+  }
+}
+
+// Close the dropdown when the field loses focus (after a click on a suggestion has registered).
+closeSuggestions() {
+  setTimeout(() => {
+    this.suggestions = [];
+    this.cdr.markForCheck();
+  }, 200);
+}
+
+// Picking a suggestion fills street, city, state and zip from Google Place Details.
+pickSuggestion(suggestion: AddressSuggestion) {
+  this.suggestions = [];
+  clearTimeout(this.autocompleteTimer);
+  this.propertyService.getPlaceAddress(suggestion.placeId, this.placesSession).subscribe({
+    next: place => {
+      this.propertyForm.patchValue({
+        address: place.address || suggestion.mainText,
+        city: place.city,
+        state: place.state,
+        zip: place.zip,
+      });
+      this.addressCheck = { found: true, location: place };
+      this.mapsError = '';
+      this.placesSession = crypto.randomUUID(); // the session ends once a place is picked
+      this.cdr.markForCheck();
+    },
+    error: err => {
+      this.mapsError = 'Google Maps could not load that address: ' + (err?.error?.message ?? 'is the server running?');
+      this.cdr.markForCheck();
+    }
+  });
+}
+
 // Fill city, state and zip with the values Google Maps returned.
 useGoogleAddress() {
   const loc = this.addressCheck?.location;
@@ -253,6 +334,7 @@ useGoogleAddress() {
 private clearMapsCheck() {
   this.addressCheck = null;
   this.mapsError = '';
+  this.suggestions = [];
 }
 
 // "+ Add Property" button: open an empty form.

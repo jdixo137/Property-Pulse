@@ -42,6 +42,22 @@ export interface MapLocation {
   lng: number;
 }
 
+// One suggestion in the address dropdown (Places API Autocomplete)
+export interface AddressSuggestion {
+  placeId: string;
+  text: string;
+  mainText: string;
+  secondaryText: string;
+}
+
+// The picked suggestion split into form fields (Places API Place Details)
+export interface PlaceAddress extends MapLocation {
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+}
+
 // Answer from GET /maps/verify
 export interface AddressCheck {
   found: boolean;
@@ -79,6 +95,14 @@ export class PropertyService {
   // Google Maps API (through the Express server, which holds the API key)
   verifyAddress(address: { address: string; city: string; state: string; zip: string }): Observable<AddressCheck> {
     return this.http.get<AddressCheck>(`${this.mapsUrl}/verify`, { params: address });
+  }
+
+  autocompleteAddress(input: string, session: string): Observable<AddressSuggestion[]> {
+    return this.http.get<AddressSuggestion[]>(`${this.mapsUrl}/autocomplete`, { params: { input, session } });
+  }
+
+  getPlaceAddress(placeId: string, session: string): Observable<PlaceAddress> {
+    return this.http.get<PlaceAddress>(`${this.mapsUrl}/place/${encodeURIComponent(placeId)}`, { params: { session } });
   }
 
   getMapsEmbedKey(): Observable<{ key: string }> {
