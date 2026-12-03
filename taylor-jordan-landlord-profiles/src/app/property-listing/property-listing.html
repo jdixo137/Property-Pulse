@@ -14,6 +14,7 @@
     <label for="search">Search by address:</label>
     <input id="search" type="text" placeholder="Start typing a street, city or zip" [value]="searchText" (input)="searchText = $any($event.target).value">
 </div>
+<p class="hint">Search by street, city or zip to see if a rental is already listed. Not here? Click <strong>+ Add Property</strong> to add it.</p>
 
 <div class="table-wrapper">
     <table>
@@ -80,6 +81,16 @@
         type="text"
         placeholder="123 Main St, Apt 4B"
         formControlName="address" required>
+
+        <!-- Live duplicate warning while typing (the server also blocks duplicates on Save) -->
+        @if (possibleDuplicates.length) {
+            <div class="duplicate-hint">
+                This property may already be listed:
+                @for (p of possibleDuplicates; track p._id) {
+                    <a [routerLink]="['/properties', p._id]">{{ p.address }}, {{ p.city }} {{ p.zip }}{{ p.isArchived ? ' (archived)' : '' }}</a>
+                }
+            </div>
+        }
 
         @if (address.invalid && (address.dirty || address.touched)) { 
             <div class="error">

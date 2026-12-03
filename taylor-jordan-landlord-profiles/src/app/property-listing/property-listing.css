@@ -45,3 +45,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .maps-check p { margin: 8px 0; }
 .maps-ok { color: #2f7a5a; }
 .btn-small { padding: 4px 10px; font-size: 0.85rem; }
+
+/* Help text under the search box and the live duplicate warning */
+.hint { margin: -8px 0 16px; color: var(--color-muted); font-size: 0.9rem; }
+.duplicate-hint { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #fff4e0; color: #8a5a00; font-size: 0.9rem; }
+.duplicate-hint a { display: block; color: var(--color-plum); font-weight: 700; }

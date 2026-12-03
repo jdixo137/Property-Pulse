@@ -188,6 +188,20 @@ get visibleProperties(): Property[] {
   );
 }
 
+// Live duplicate check on the form: existing listings whose street address
+// starts with what has been typed (and has the same zip, once a zip is entered).
+get possibleDuplicates(): Property[] {
+  const clean = (t: string | null | undefined) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const typed = clean(this.address.value);
+  if (typed.length < 5) return [];
+  const zip = this.zip.value;
+  return this.properties.filter(p =>
+    p._id !== this.editingId &&
+    clean(p.address).startsWith(typed) &&
+    (!zip || zip.length < 5 || p.zip === zip)
+  );
+}
+
 // "No properties found": start a new listing with what was searched filled into
 // the matching field, since search covers street, city, state or zip.
 addFromSearch() {
