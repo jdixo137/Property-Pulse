@@ -1,54 +1,83 @@
 <!--Source: https://angular.dev/guide/forms/reactive-forms, -->
+<!-- Hero banner with the search box (layout inspired by rental sites such as Rent.com) -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Find your next Home</h1>
+        <p>Browse rentals, check the landlord, and read reviews from real renters.</p>
+        <div class="hero-search">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+            <label for="search" class="visually-hidden">Search by address</label>
+            <input id="search" type="text" placeholder="Search by street, city or zip" [value]="searchText" (input)="onSearch($any($event.target).value)">
+        </div>
+        <p class="hero-hint">Search first to see if a rental is already listed. Not here? Click <strong>+ Add Property</strong>.</p>
+    </div>
+</section>
+
 <section class="card">
 <div class="list-header">
-    <h2>Find a Property</h2>
+    <h2>{{ visibleProperties.length }} {{ visibleProperties.length === 1 ? 'Rental' : 'Rentals' }}{{ searchText.trim() ? ' matching "' + searchText.trim() + '"' : ' Available' }}</h2>
     <div class="form-actions">
-        <button type="button" class="btn btn-primary" (click)="addProperty()">+ Add Property</button>
-        <button type="button" class="btn btn-secondary" (click)="showArchived = !showArchived">
+        <div class="view-toggle" role="group" aria-label="View">
+            <button type="button" [class.selected]="view === 'list'" (click)="setView('list')">List</button>
+            <button type="button" [class.selected]="view === 'map'" (click)="setView('map')">Map</button>
+        </div>
+        <button type="button" class="btn btn-secondary" (click)="toggleArchived()">
             {{ showArchived ? 'Hide Archived' : 'Show Archived' }}
         </button>
+        <button type="button" class="btn btn-primary" (click)="addProperty()">+ Add Property</button>
     </div>
 </div>
 
-<div class="search-bar">
-    <label for="search">Search by address:</label>
-    <input id="search" type="text" placeholder="Start typing a street, city or zip" [value]="searchText" (input)="searchText = $any($event.target).value">
-</div>
-<p class="hint">Search by street, city or zip to see if a rental is already listed. Not here? Click <strong>+ Add Property</strong> to add it.</p>
-
-<div class="table-wrapper">
-    <table>
-        <thead>
-            <tr>
-                                <th>Address</th>
-                <th>Type</th>
-                <th>Rent</th>
-                <th>Beds / Baths</th>
-                <th>Landlord</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (p of visibleProperties; track p._id) {
-                <tr [class.archived-row]="p.isArchived" [class.editing-row]="p._id === editingId">
-                                        <td><a [routerLink]="['/properties', p._id]" class="address-link">{{ p.address }}</a>@if (p.isArchived) { <span class="archived-tag">(Archived)</span> }<br>{{ p.city }}, {{ p.state }} {{ p.zip }}</td>
-                    <td class="capitalize">{{ p.propertyType }}</td>
-                    <td>${{ p.rentPrice }}</td>
-                    <td>{{ p.beds }} / {{ p.baths }}</td>
-                    <td>{{ landlordName(p.landlord) }}</td>
-                </tr>
-            } @empty {
-                <tr><td colspan="5" class="empty">
-                    @if (searchText.trim()) {
-                        No properties found for "{{ searchText }}".
-                        <button type="button" class="btn btn-primary" (click)="addFromSearch()">+ Add this property</button>
+@if (view === 'list') {
+<div class="property-grid">
+    @for (p of visibleProperties; track p._id) {
+        <a class="property-card" [class.archived-card]="p.isArchived" [routerLink]="['/properties', p._id]">
+            <div class="card-photo">
+                @if (p.location?.lat && !photoFailed[p._id!]) {
+                    <img [src]="photoUrl(p)" [alt]="'Street view of ' + p.address" loading="lazy" (error)="photoFailed[p._id!] = true">
+                } @else {
+                    <div class="photo-placeholder">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                    </div>
+                }
+                <span class="type-chip">{{ p.propertyType }}</span>
+                @if (p.isArchived) { <span class="archived-chip">Archived</span> }
+            </div>
+            <div class="card-body">
+                <div class="card-rent">${{ p.rentPrice }}<span>/mo</span></div>
+                <div class="card-specs">
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg>{{ p.beds }} {{ p.beds == 1 ? 'bed' : 'beds' }}</span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><line x1="8" y1="19" x2="7" y2="21"/><line x1="16" y1="19" x2="17" y2="21"/></svg>{{ p.baths }} {{ p.baths == 1 ? 'bath' : 'baths' }}</span>
+                </div>
+                <div class="card-address">{{ p.address }}</div>
+                <div class="card-city">{{ p.city }}, {{ p.state }} {{ p.zip }}</div>
+                <div class="card-footer">
+                    <span class="card-landlord">{{ landlordName(p.landlord) }}</span>
+                    @if (ratings[p._id!]; as r) {
+                        <span class="card-rating">&#9733; {{ r.average }} <span>({{ r.count }})</span></span>
                     } @else {
-                        No properties yet.
+                        <span class="card-rating muted">No reviews</span>
                     }
-                </td></tr>
+                </div>
+            </div>
+        </a>
+    } @empty {
+        <div class="empty">
+            @if (searchText.trim()) {
+                <p>No properties found for "{{ searchText }}".</p>
+                <button type="button" class="btn btn-primary" (click)="addFromSearch()">+ Add this property</button>
+            } @else {
+                <p>No properties yet.</p>
             }
-        </tbody>
-    </table>
+        </div>
+    }
 </div>
+} @else {
+    <!-- Map view: every listing as a pin on one Google Map (Maps JavaScript API) -->
+    <div id="listings-map" class="listings-map"></div>
+    @if (mapError) { <p class="error">{{ mapError }}</p> }
+    @if (unmappedCount) { <p class="hint">{{ unmappedCount }} {{ unmappedCount === 1 ? 'listing has' : 'listings have' }} no Google location yet and {{ unmappedCount === 1 ? 'is' : 'are' }} not on the map.</p> }
+}
 </section>
 
 @if (message) {

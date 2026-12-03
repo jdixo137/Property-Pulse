@@ -3,6 +3,9 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AddressCheck, AddressSuggestion, Amenities, Property, PropertyService } from './property.service';
 import { Landlord, LandlordService } from '../landlord-profile/landlord.service';
+import { ReviewService } from '../services/review.service';
+
+declare const google: any; // Google Maps JavaScript API, loaded at runtime
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -13,6 +16,7 @@ import { Landlord, LandlordService } from '../landlord-profile/landlord.service'
 export class PropertyListing implements OnInit {
 private propertyService = inject(PropertyService);
 private landlordService = inject(LandlordService);
+private reviewService = inject(ReviewService);
 private cdr = inject(ChangeDetectorRef);
 private router = inject(Router);
 private route = inject(ActivatedRoute);
@@ -101,6 +105,15 @@ private autocompleteTimer: ReturnType<typeof setTimeout> | undefined;
 // Property Search [R]: text typed in the search box
 searchText = '';
 
+// List (cards) or Map view of the listings
+view: 'list' | 'map' = 'list';
+photoFailed: Record<string, boolean> = {}; // cards whose Google photo didn't load show a placeholder
+ratings: Record<string, { average: number; count: number }> = {}; // from Review Management
+mapError = '';
+unmappedCount = 0;
+private map: any = null;
+private markers: any[] = [];
+
 // The Add/Edit form only opens when needed (no search results, or Edit),
 // so the page starts with the address search like the user flow.
 showForm = false;
@@ -114,6 +127,98 @@ ngOnInit() {
   this.restoreDraft();
   this.loadProperties();
   this.loadLandlords();
+  this.loadRatings();
+}
+
+// Average overall rating per property, from Giovanni's Reviews collection
+loadRatings() {
+  this.reviewService.getReviews().subscribe({
+    next: reviews => {
+      const totals: Record<string, { sum: number; count: number }> = {};
+      for (const r of reviews) {
+        const t = totals[r.propertyId] ??= { sum: 0, count: 0 };
+        t.sum += Number(r.overallRating);
+        t.count++;
+      }
+      this.ratings = Object.fromEntries(Object.entries(totals).map(([id, t]) =>
+        [id, { average: Math.round((t.sum / t.count) * 10) / 10, count: t.count }]));
+      this.cdr.markForCheck();
+    },
+    error: () => { /* cards just show "No reviews" */ }
+  });
+}
+
+photoUrl(p: Property): string {
+  return this.propertyService.photoUrl(p.location!.lat, p.location!.lng);
+}
+
+onSearch(text: string) {
+  this.searchText = text;
+  if (this.view === 'map') this.drawMap();
+}
+
+toggleArchived() {
+  this.showArchived = !this.showArchived;
+  if (this.view === 'map') this.drawMap();
+}
+
+setView(view: 'list' | 'map') {
+  this.view = view;
+  if (view === 'map') {
+    this.map = null; // the map div is new each time the Map view opens
+    setTimeout(() => this.drawMap());
+  }
+}
+
+// Map view: one pin per listing with a Google location; clicking a pin opens a
+// small info card that links to the Property Details page.
+private async drawMap() {
+  this.mapError = '';
+  try {
+    await this.propertyService.loadMapsJs();
+  } catch (err: any) {
+    this.mapError = 'The map is unavailable right now: ' + err.message;
+    this.cdr.markForCheck();
+    return;
+  }
+  const el = document.getElementById('listings-map');
+  if (!el) return;
+  if (!this.map) {
+    this.map = new google.maps.Map(el, { center: { lat: 33.85, lng: -84.45 }, zoom: 10, mapTypeControl: false, streetViewControl: false });
+  }
+  this.markers.forEach(m => m.setMap(null));
+  this.markers = [];
+
+  const info = new google.maps.InfoWindow();
+  const bounds = new google.maps.LatLngBounds();
+  const mapped = this.visibleProperties.filter(p => p.location?.lat);
+  this.unmappedCount = this.visibleProperties.length - mapped.length;
+
+  for (const p of mapped) {
+    const position = { lat: p.location!.lat, lng: p.location!.lng };
+    const marker = new google.maps.Marker({ map: this.map, position, title: p.address, label: { text: '$', color: '#ffffff', fontWeight: '700' } });
+    marker.addListener('click', () => {
+      const card = document.createElement('div');
+      card.className = 'map-info';
+      const rating = this.ratings[p._id!];
+      card.innerHTML = `<strong></strong><div class="map-info-rent"></div><div class="map-info-line"></div><a href="#">View details &rarr;</a>`;
+      card.querySelector('strong')!.textContent = p.address;
+      card.querySelector('.map-info-rent')!.textContent = '$' + p.rentPrice + '/mo';
+      card.querySelector('.map-info-line')!.textContent = p.beds + ' bd · ' + p.baths + ' ba'
+        + (rating ? ' · ★ ' + rating.average : '');
+      card.querySelector('a')!.addEventListener('click', e => {
+        e.preventDefault();
+        this.router.navigate(['/properties', p._id]);
+      });
+      info.setContent(card);
+      info.open({ map: this.map, anchor: marker });
+    });
+    this.markers.push(marker);
+    bounds.extend(position);
+  }
+  if (mapped.length > 1) this.map.fitBounds(bounds, 48);
+  else if (mapped.length === 1) { this.map.setCenter(bounds.getCenter()); this.map.setZoom(15); }
+  this.cdr.markForCheck();
 }
 
 // "Add a Landlord": save what's typed so far, then open Landlord Profiles.

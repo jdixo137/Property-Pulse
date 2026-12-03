@@ -105,6 +105,33 @@ export class PropertyService {
     return this.http.get<PlaceAddress>(`${this.mapsUrl}/place/${encodeURIComponent(placeId)}`, { params: { session } });
   }
 
+  // Card picture from the server (Street View photo, or a map with a pin)
+  photoUrl(lat: number, lng: number): string {
+    return `${this.mapsUrl}/photo?lat=${lat}&lng=${lng}`;
+  }
+
+  // Loads the Google Maps JavaScript API once, for the Map view of all listings.
+  private mapsScript: Promise<void> | null = null;
+  loadMapsJs(): Promise<void> {
+    if (!this.mapsScript) {
+      this.mapsScript = new Promise((resolve, reject) => {
+        this.getMapsEmbedKey().subscribe({
+          next: ({ key }) => {
+            (window as any).__propertyPulseMapsReady = () => resolve();
+            const script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key)
+              + '&loading=async&callback=__propertyPulseMapsReady';
+            script.async = true;
+            script.onerror = () => { this.mapsScript = null; reject(new Error('Google Maps could not be loaded.')); };
+            document.head.appendChild(script);
+          },
+          error: () => { this.mapsScript = null; reject(new Error('Google Maps API key is missing.')); }
+        });
+      });
+    }
+    return this.mapsScript;
+  }
+
   getMapsEmbedKey(): Observable<{ key: string }> {
     return this.http.get<{ key: string }>(`${this.mapsUrl}/embed-key`);
   }

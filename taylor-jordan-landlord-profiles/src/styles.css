@@ -56,3 +56,9 @@ h1, h2, .btn, th {
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--color-blush); }
 th { background: var(--color-blush); color: var(--color-plum); font-size: 0.85rem; font-weight: 600; }
+/* Info card on a pin in the Property Listings Map view (Google Maps draws it outside the component) */
+.map-info { font-family: inherit; color: var(--color-text); min-width: 170px; }
+.map-info strong { display: block; color: var(--color-plum); }
+.map-info-rent { font-weight: 800; font-size: 1.05rem; margin: 2px 0; }
+.map-info-line { color: var(--color-muted); font-size: 0.85rem; margin-bottom: 6px; }
+.map-info a { color: var(--color-plum); font-weight: 700; }
