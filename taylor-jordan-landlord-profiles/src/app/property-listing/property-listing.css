@@ -44,6 +44,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .maps-check { margin: 4px 0 16px; }
 .maps-check p { margin: 8px 0; }
 .maps-ok { color: #2f7a5a; }
+.maps-note { color: var(--color-muted); font-size: 0.9rem; }
 .btn-small { padding: 4px 10px; font-size: 0.85rem; }
 
 /* Help text under the search box and the live duplicate warning */

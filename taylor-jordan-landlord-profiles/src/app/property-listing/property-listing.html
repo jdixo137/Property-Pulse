@@ -175,18 +175,12 @@
             }
     </div>
 
-    <!-- Google Maps API: check the address before saving -->
+    <!-- Google Maps status: picked from the dropdown, or checked by the server on Save -->
     <div class="maps-check">
-        <button type="button" class="btn btn-secondary" (click)="verifyAddress()" [disabled]="verifying">
-            {{ verifying ? 'Checking...' : 'Verify Address with Google Maps' }}
-        </button>
         @if (addressCheck?.found) {
-            <p class="maps-ok">Google Maps found: <strong>{{ addressCheck!.location!.formattedAddress }}</strong></p>
-            <button type="button" class="btn btn-secondary btn-small" (click)="useGoogleAddress()">Use Google's city, state and zip</button>
-        } @else if (addressCheck) {
-            <p class="error">Google Maps could not find this address.
-                @if (addressCheck.suggestion) { Closest match: {{ addressCheck.suggestion }} }
-            </p>
+            <p class="maps-ok">&#10003; Verified by Google Maps: <strong>{{ addressCheck!.location!.formattedAddress }}</strong></p>
+        } @else if (address.value && address.value.trim().length >= 3) {
+            <p class="maps-note">Pick your address from the list. Addresses typed by hand are checked with Google Maps when you save.</p>
         }
         @if (mapsError) { <p class="error">{{ mapsError }}</p> }
     </div>

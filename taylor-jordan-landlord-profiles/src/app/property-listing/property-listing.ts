@@ -88,10 +88,9 @@ showArchived = false;
 message = '';
 isError = false; // shows the message in red
 
-// Google Maps API: result of "Verify Address with Google Maps"
+// Google Maps API: set when the address was picked from the Google dropdown
 addressCheck: AddressCheck | null = null;
 mapsError = '';
-verifying = false;
 
 // Google Places address autocomplete (dropdown under Property Address)
 suggestions: AddressSuggestion[] = [];
@@ -225,30 +224,6 @@ addFromSearch() {
   this.scrollToForm();
 }
 
-// Google Maps API: ask the server to geocode the address typed in the form.
-verifyAddress() {
-  const { address, city, state, zip } = this.propertyForm.getRawValue();
-  if (!address) {
-    this.address.markAsTouched();
-    return;
-  }
-  this.verifying = true;
-  this.addressCheck = null;
-  this.mapsError = '';
-  this.propertyService.verifyAddress({ address, city: city ?? '', state: state ?? '', zip: zip ?? '' }).subscribe({
-    next: result => {
-      this.addressCheck = result;
-      this.verifying = false;
-      this.cdr.markForCheck();
-    },
-    error: err => {
-      this.mapsError = 'Google Maps is unavailable right now: ' + (err?.error?.message ?? 'is the server running?');
-      this.verifying = false;
-      this.cdr.markForCheck();
-    }
-  });
-}
-
 // Places Autocomplete: wait until the user pauses typing (300 ms), then ask for suggestions.
 onAddressInput() {
   clearTimeout(this.autocompleteTimer);
@@ -322,13 +297,6 @@ pickSuggestion(suggestion: AddressSuggestion) {
       this.cdr.markForCheck();
     }
   });
-}
-
-// Fill city, state and zip with the values Google Maps returned.
-useGoogleAddress() {
-  const loc = this.addressCheck?.location;
-  if (!loc) return;
-  this.propertyForm.patchValue({ city: loc.city, state: loc.state, zip: loc.zip });
 }
 
 private clearMapsCheck() {
@@ -416,6 +384,10 @@ editProperty(property: Property) {
   this.message = '';
   this.isError = false;
   this.clearMapsCheck();
+  // A listing saved with a Google location is already verified.
+  if (property.location?.formattedAddress) {
+    this.addressCheck = { found: true, location: { ...property.location, city: property.city, state: property.state, zip: property.zip } };
+  }
   this.showForm = true;
   this.scrollToForm();
 }
