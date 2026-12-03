@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
 
 :root {
   --color-cream: #f8f0e6;
@@ -17,13 +17,13 @@
 
 body {
   margin: 0;
-  font-family: 'Nunito', 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-family: 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif;
   background: var(--color-cream);
   color: var(--color-text);
 }
 
 h1, h2, .btn, th {
-  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
 .app-header { background: var(--color-mauve); padding: 28px 24px; text-align: center; }
@@ -62,3 +62,6 @@ th { background: var(--color-blush); color: var(--color-plum); font-size: 0.85re
 .map-info-rent { font-weight: 800; font-size: 1.05rem; margin: 2px 0; }
 .map-info-line { color: var(--color-muted); font-size: 0.85rem; margin-bottom: 6px; }
 .map-info a { color: var(--color-plum); font-weight: 700; }
+
+/* Headings: Playfair Display for the site title, banner headline and page titles; Inter for everything else */
+.app-header h1, .card h2, .hero h1 { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; letter-spacing: 0; }
