@@ -25,33 +25,19 @@
                 <th>Rent</th>
                 <th>Beds / Baths</th>
                 <th>Landlord</th>
-                <th>Status</th>
-                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             @for (p of visibleProperties; track p._id) {
                 <tr [class.archived-row]="p.isArchived" [class.editing-row]="p._id === editingId">
-                                        <td><a [routerLink]="['/properties', p._id]" class="address-link">{{ p.address }}</a><br>{{ p.city }}, {{ p.state }} {{ p.zip }}</td>
+                                        <td><a [routerLink]="['/properties', p._id]" class="address-link">{{ p.address }}</a>@if (p.isArchived) { <span class="archived-tag">(Archived)</span> }<br>{{ p.city }}, {{ p.state }} {{ p.zip }}</td>
                     <td class="capitalize">{{ p.propertyType }}</td>
                     <td>${{ p.rentPrice }}</td>
                     <td>{{ p.beds }} / {{ p.baths }}</td>
                     <td>{{ landlordName(p.landlord) }}</td>
-                    <td>
-                        <span class="status-badge" [class.status-archived]="p.isArchived" [class.status-active]="!p.isArchived">{{ p.isArchived ? 'Archived' : 'Active' }}</span>
-                    </td>
-                    <td class="actions">
-                        @if (!p.isArchived) {
-                            <a [routerLink]="['/properties', p._id]" class="btn btn-small">View</a>
-                            <button type="button" class="btn btn-small" (click)="editProperty(p)">Edit</button>
-                            <button type="button" class="btn btn-small btn-danger" (click)="archiveProperty(p)">Archive</button>
-                        } @else {
-                            <button type="button" class="btn btn-small" (click)="restoreProperty(p)">Restore</button>
-                        }
-                    </td>
                 </tr>
             } @empty {
-                <tr><td colspan="7" class="empty">
+                <tr><td colspan="5" class="empty">
                     @if (searchText.trim()) {
                         No properties found for "{{ searchText }}".
                         <button type="button" class="btn btn-primary" (click)="addFromSearch()">+ Add this property</button>
