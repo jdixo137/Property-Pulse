@@ -1,4 +1,5 @@
 <!--Source: https://angular.dev/guide/forms/reactive-forms, -->
+@if (!returnToId) {
 <!-- Hero banner with the search box (layout inspired by rental sites such as Rent.com) -->
 <section class="hero">
     <div class="hero-content">
@@ -79,6 +80,7 @@
     @if (unmappedCount) { <p class="hint">{{ unmappedCount }} {{ unmappedCount === 1 ? 'listing has' : 'listings have' }} no Google location yet and {{ unmappedCount === 1 ? 'is' : 'are' }} not on the map.</p> }
 }
 </section>
+}
 
 @if (message) {
     <p [class.success]="!isError" [class.error]="isError">{{ message }}</p>
@@ -86,6 +88,7 @@
 
 @if (showForm) {
 <section class="card" id="property-form">
+@if (returnToId) { <a [routerLink]="['/properties', returnToId]" class="back-link">&larr; Back to property details</a> }
 <h2>{{ editingId === null ? 'Add Property' : 'Edit Property' }}</h2>
 <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()">
 
@@ -390,7 +393,7 @@
     
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">{{ editingId === null ? 'Save' : 'Save Changes' }}</button>
-        <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button type="button" class="btn btn-secondary" (click)="cancelForm()">Cancel</button>
       </div>
 
 </form>

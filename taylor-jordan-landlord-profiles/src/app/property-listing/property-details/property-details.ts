@@ -52,6 +52,8 @@ export class PropertyDetails implements OnInit {
   }
 
   ngOnInit() {
+    // Confirmation passed back after saving an edit
+    this.message = history.state?.message ?? '';
     const id = this.route.snapshot.paramMap.get('id')!;
     this.propertyService.getProperty(id).subscribe({
       next: property => {

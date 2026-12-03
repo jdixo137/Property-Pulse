@@ -453,6 +453,13 @@ onSubmit(){
 private saved(text: string, saved: Property) {
   this.isError = false;
   this.message = text + (saved.mapsWarning ? ' ' + saved.mapsWarning : '');
+  // Edited from the Property Details page: go back there with the confirmation.
+  if (this.returnToId) {
+    const id = this.returnToId;
+    this.returnToId = null;
+    this.router.navigate(['/properties', id], { state: { message: this.message } });
+    return;
+  }
   this.editingId = null;
   this.showForm = false;
   this.propertyForm.reset();
@@ -460,12 +467,18 @@ private saved(text: string, saved: Property) {
   this.loadProperties();
 }
 
-// Edit button on the Property Details page opens /properties?edit=<id>
+// Edit button on the Property Details page opens /properties?edit=<id>.
+// The banner and listings are hidden so the Edit form is the first thing on the page,
+// and Save or Cancel goes back to that property's details.
+returnToId: string | null = null;
+
 private openEditFromDetails() {
   const id = this.route.snapshot.queryParamMap.get('edit');
   const property = this.properties.find(p => p._id === id);
   if (property) {
     this.editProperty(property);
+    this.returnToId = id;
+    window.scrollTo(0, 0);
     this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 }
@@ -495,6 +508,17 @@ editProperty(property: Property) {
   }
   this.showForm = true;
   this.scrollToForm();
+}
+
+// Cancel button on the form
+cancelForm() {
+  if (this.returnToId) {
+    const id = this.returnToId;
+    this.returnToId = null;
+    this.router.navigate(['/properties', id]);
+    return;
+  }
+  this.cancelEdit();
 }
 
 cancelEdit() {
